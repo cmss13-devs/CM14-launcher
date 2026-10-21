@@ -121,7 +121,7 @@
     "language": "Language",
     "languageDescription": "Choose the display language for the launcher.",
     "languageAuto": "Auto (system)",
-    "ageVerification": "Age Verification",
+    "ageVerification": "Age Confirmation",
     "ageVerificationDescription": "18+ servers are hidden because you entered a date of birth under 18. If you have since turned 18, verify your age again to see them.",
     "verifyAge": "Verify age",
     "richPresence": "Rich Presence",
@@ -263,7 +263,7 @@
     "wined3dDesc": "OpenGL-based rendering (may fix flickering issues)"
   },
   "age": {
-    "title": "Age Verification",
+    "title": "Age Confirmation",
     "prompt": "Please enter your date of birth. Some servers are restricted to players aged 18 or older.",
     "disclaimer": "This is only stored locally on your device and is not sent to any server.",
     "invalidDate": "Please enter a valid date."
