@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { commands } from "../bindings";
 import type { Server } from "../bindings";
 import { useConnect, useError } from "../hooks";
+import { isNsfwServer } from "../hooks/useServerFilters";
 import { useConfigStore, useServerStore, useSettingsStore } from "../stores";
 import { useUiStateStore } from "../stores/uiStateStore";
 import { formatDuration, formatRegion } from "../utils";
@@ -226,10 +227,10 @@ export const ServerItem = ({
                       <FontAwesomeIcon icon={faLock} /> Whitelisted
                     </button>
                   )}
-                  {!data && server.is_18_plus && <span className="badge badge-18plus">18+</span>}
+                  {!data && isNsfwServer(server) && <span className="badge badge-nsfw">NSFW</span>}
                   {!data &&
                     server.tags
-                      ?.filter((tag) => tag !== "18+")
+                      ?.filter((tag) => tag !== "nsfw")
                       .map((tag) => (
                         <span key={tag} className="badge badge-tag">
                           {tag}
@@ -271,7 +272,6 @@ export const ServerItem = ({
                     </div>
                     {(server.verified_domain ||
                       server.whitelisted ||
-                      server.is_18_plus ||
                       server.language ||
                       server.region ||
                       (server.tags && server.tags.length > 0)) && (
@@ -296,9 +296,9 @@ export const ServerItem = ({
                             <FontAwesomeIcon icon={faLock} /> Whitelisted
                           </button>
                         )}
-                        {server.is_18_plus && <span className="badge badge-18plus">18+</span>}
+                        {isNsfwServer(server) && <span className="badge badge-nsfw">nsfw</span>}
                         {server.tags
-                          ?.filter((tag) => tag !== "18+")
+                          ?.filter((tag) => tag !== "nsfw")
                           .map((tag) => (
                             <span key={tag} className="badge badge-tag">
                               {tag}

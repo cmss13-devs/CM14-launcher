@@ -121,6 +121,9 @@
     "language": "Language",
     "languageDescription": "Choose the display language for the launcher.",
     "languageAuto": "Auto (system)",
+    "ageVerification": "Age Verification",
+    "ageVerificationDescription": "18+ servers are hidden because you entered a date of birth under 18. If you have since turned 18, verify your age again to see them.",
+    "verifyAge": "Verify age",
     "richPresence": "Rich Presence",
     "richPresenceDescription": "Show your current game activity on Discord and Steam.",
     "richPresenceEnabled": "Enable Rich Presence",
@@ -154,7 +157,7 @@
     "filters": "Filters",
     "filtersCount": "Filters ({{count}})",
     "hubStatus": "hub status",
-    "eighteenPlus": "18+ servers",
+    "nsfw": "nsfw servers",
     "offlineServers": "offline servers",
     "singleplayer": "Singleplayer",
     "serversStat": "Servers",
@@ -261,10 +264,9 @@
   },
   "age": {
     "title": "Age Verification",
-    "prompt": "You must be at least 18 years old to view 18+ servers.",
+    "prompt": "Please enter your date of birth. Some servers are restricted to players aged 18 or older.",
     "disclaimer": "This is only stored locally on your device and is not sent to any server.",
-    "invalidDate": "Please enter a valid date.",
-    "tooYoung": "You must be 18 or older."
+    "invalidDate": "Please enter a valid date."
   },
   "update": {
     "available": "Update available: v{{version}}",

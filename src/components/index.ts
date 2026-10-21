@@ -1,4 +1,5 @@
 export { AccountInfo } from "./AccountInfo";
+export { AgeVerificationModal } from "./AgeVerificationModal";
 export type { AuthModalState } from "./AuthModal";
 export { AuthModal } from "./AuthModal";
 export { ByondLoginModal } from "./ByondLoginModal";

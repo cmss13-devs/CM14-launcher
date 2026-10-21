@@ -6,6 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import { commands } from "./bindings";
 import {
   AccountInfo,
+  AgeVerificationModal,
   ByondLoginModal,
   DirectConnectModal,
   ErrorNotifications,
@@ -42,7 +43,7 @@ import {
   useSettingsStore,
   useSteamStore,
 } from "./stores";
-import { useUiStateStore } from "./stores/uiStateStore";
+import { selectNeedsAgeCheck, useUiStateHydrated, useUiStateStore } from "./stores/uiStateStore";
 const AppContent = () => {
   const { t } = useTranslation();
   const { errors, dismissError, showError } = useError();
@@ -123,6 +124,10 @@ const AppContent = () => {
   const showHome = config?.features.favorites ?? false;
   const lastViewMode = useUiStateStore((s) => s.lastViewMode) as ViewMode | null;
   const setLastViewMode = useUiStateStore((s) => s.setLastViewMode);
+  const uiStateHydrated = useUiStateHydrated();
+  const needsAgeCheck = useUiStateStore(selectNeedsAgeCheck);
+  const setAgeStatus = useUiStateStore((s) => s.setAgeStatus);
+  const [reverifyAgeVisible, setReverifyAgeVisible] = useState(false);
 
   const defaultMode: ViewMode = showHome ? "home" : "browse";
   const viewMode =
@@ -250,10 +255,19 @@ const AppContent = () => {
           onClose={() => setDirectConnectVisible(false)}
         />
       )}
+      <AgeVerificationModal visible={uiStateHydrated && needsAgeCheck} onSubmit={setAgeStatus} />
+      <AgeVerificationModal
+        visible={reverifyAgeVisible}
+        onSubmit={(status) => {
+          setAgeStatus(status);
+          setReverifyAgeVisible(false);
+        }}
+        onClose={() => setReverifyAgeVisible(false)}
+      />
       <UpdateNotification />
       <ErrorNotifications errors={errors} onDismiss={dismissError} />
       <SettingsModal
-        visible={settingsVisible && !byondLoginVisible}
+        visible={settingsVisible && !byondLoginVisible && !reverifyAgeVisible}
         authMode={authMode}
         theme={theme}
         steamAvailable={steamAvailable}
@@ -266,6 +280,7 @@ const AppContent = () => {
         onThemeChange={handleThemeChange}
         onRenderingPipelineChange={handleRenderingPipelineChange}
         onResetWinePrefix={resetWinePrefix}
+        onReverifyAge={() => setReverifyAgeVisible(true)}
         onClose={() => setSettingsVisible(false)}
       />
       <GameConnectionModal
@@ -306,7 +321,6 @@ const AppContent = () => {
                 onDirectConnect={
                   config.features.direct_connect ? () => setDirectConnectVisible(true) : undefined
                 }
-                hasEighteenPlus={servers.filter((s) => s.is_18_plus).length > 0}
                 hasUnreadNews={hasUnreadNews}
               />
             )}

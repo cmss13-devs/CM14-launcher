@@ -10,6 +10,7 @@ import { useAuthFlow } from "../hooks";
 import { getAvailableLocales } from "../i18n";
 import { unwrap } from "../lib/unwrap";
 import { useByondStore, useConfigStore, useSettingsStore } from "../stores";
+import { selectIsAdult, useUiStateStore } from "../stores/uiStateStore";
 import type { Platform } from "../types";
 import { Modal } from "./Modal";
 
@@ -350,6 +351,7 @@ interface SettingsModalProps {
   onThemeChange: (theme: Theme) => void;
   onRenderingPipelineChange: (pipeline: RenderingPipeline) => void;
   onResetWinePrefix: () => void;
+  onReverifyAge: () => void;
   onClose: () => void;
 }
 
@@ -367,6 +369,7 @@ export const SettingsModal = ({
   onThemeChange,
   onRenderingPipelineChange,
   onResetWinePrefix,
+  onReverifyAge,
   onClose,
 }: SettingsModalProps) => {
   const { t } = useTranslation();
@@ -378,6 +381,7 @@ export const SettingsModal = ({
   const saveLocale = useSettingsStore((s) => s.saveLocale);
   const richPresenceEnabled = useSettingsStore((s) => s.richPresenceEnabled);
   const saveRichPresence = useSettingsStore((s) => s.saveRichPresence);
+  const isAdult = useUiStateStore(selectIsAdult);
 
   const [appVersion, setAppVersion] = useState<string>("");
   const [byondLoginState, setByondLoginState] = useState<"idle" | "loading" | "success" | "error">(
@@ -477,6 +481,16 @@ export const SettingsModal = ({
             <span>{t("settings.richPresenceEnabled")}</span>
           </label>
         </div>
+
+        {!isAdult && (
+          <div className="settings-section">
+            <h3>{t("settings.ageVerification")}</h3>
+            <p className="settings-description">{t("settings.ageVerificationDescription")}</p>
+            <button type="button" className="button-secondary" onClick={onReverifyAge}>
+              {t("settings.verifyAge")}
+            </button>
+          </div>
+        )}
 
         <div className="settings-section">
           <h3>{t("settings.authMode")}</h3>

@@ -1,6 +1,6 @@
 import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { LauncherFeatures } from "../bindings";
@@ -15,9 +15,7 @@ function getLanguageDisplayName(code: string): string {
   } catch {}
   return code;
 }
-import { useUiStateStore } from "../stores/uiStateStore";
 import { formatRegion } from "../utils";
-import { AgeVerificationModal } from "./AgeVerificationModal";
 
 type FilterState = ReturnType<typeof useServerFilters>;
 
@@ -32,7 +30,6 @@ interface ServerFilterPanelProps {
   onViewModeChange: (mode: ViewMode) => void;
   showHome: boolean;
   onDirectConnect?: () => void;
-  hasEighteenPlus: boolean;
   hasUnreadNews?: boolean;
 }
 
@@ -45,7 +42,6 @@ export const ServerFilterPanel = ({
   onViewModeChange,
   showHome,
   onDirectConnect,
-  hasEighteenPlus,
   hasUnreadNews,
 }: ServerFilterPanelProps) => {
   const {
@@ -53,8 +49,9 @@ export const ServerFilterPanel = ({
     setSearchQuery,
     selectedTags,
     toggleTag,
-    show18Plus,
-    setShow18Plus,
+    showNsfw,
+    setShowNsfw,
+    hasNsfw,
     showOffline,
     setShowOffline,
     showHubStatus,
@@ -74,39 +71,18 @@ export const ServerFilterPanel = ({
   } = filters;
 
   const { t } = useTranslation();
-  const ageVerified = useUiStateStore((s) => s.ageVerified);
-  const setAgeVerified = useUiStateStore((s) => s.setAgeVerified);
-  const [ageModalVisible, setAgeModalVisible] = useState(false);
 
   const languageLabels = useMemo(
     () => new Map(languages.map((code) => [code, getLanguageDisplayName(code)])),
     [languages],
   );
 
-  const handle18PlusChange = (checked: boolean) => {
-    if (checked && !ageVerified) {
-      setAgeModalVisible(true);
-    } else {
-      setShow18Plus(checked);
-    }
-  };
-
-  const handleAgeVerified = async () => {
-    setAgeVerified();
-    setAgeModalVisible(false);
-    setShow18Plus(true);
-  };
-
   const tagCategories = categories.filter((c) => c !== "sandbox");
+  const hasToggles = features.server_filters && (hasHubStatus || hasNsfw || hasOffline);
   const isBrowse = viewMode === "browse";
 
   return (
     <>
-      <AgeVerificationModal
-        visible={ageModalVisible}
-        onVerified={handleAgeVerified}
-        onClose={() => setAgeModalVisible(false)}
-      />
       <div className="server-header">
         <div className="view-tabs">
           {showHome && (
@@ -184,7 +160,7 @@ export const ServerFilterPanel = ({
                     </button>
                     {filtersOpen && (
                       <div className="filters-menu">
-                        {features.server_filters && (
+                        {hasToggles && (
                           <>
                             {hasHubStatus && (
                               <label className="styled-checkbox">
@@ -196,14 +172,14 @@ export const ServerFilterPanel = ({
                                 <span>{t("servers.hubStatus")}</span>
                               </label>
                             )}
-                            {hasEighteenPlus && (
+                            {hasNsfw && (
                               <label className="styled-checkbox">
                                 <input
                                   type="checkbox"
-                                  checked={show18Plus}
-                                  onChange={(e) => handle18PlusChange(e.target.checked)}
+                                  checked={showNsfw}
+                                  onChange={(e) => setShowNsfw(e.target.checked)}
                                 />
-                                <span>{t("servers.eighteenPlus")}</span>
+                                <span>{t("servers.nsfw")}</span>
                               </label>
                             )}
                             {hasOffline && (
@@ -218,7 +194,7 @@ export const ServerFilterPanel = ({
                             )}
                           </>
                         )}
-                        {features.server_filters && tagCategories.length > 0 && (
+                        {hasToggles && tagCategories.length > 0 && (
                           <div className="filter-divider" />
                         )}
                         <div className="filter-row">
@@ -235,7 +211,9 @@ export const ServerFilterPanel = ({
                         </div>
                         {regions.length > 0 && (
                           <>
-                            <div className="filter-divider" />
+                            {(hasToggles || tagCategories.length > 0) && (
+                              <div className="filter-divider" />
+                            )}
                             <div className="filter-row">
                               {regions.map((region) => (
                                 <label className="styled-checkbox" key={region}>
@@ -252,7 +230,9 @@ export const ServerFilterPanel = ({
                         )}
                         {languages.length > 0 && (
                           <>
-                            <div className="filter-divider" />
+                            {(hasToggles || tagCategories.length > 0 || regions.length > 0) && (
+                              <div className="filter-divider" />
+                            )}
                             <div className="filter-row">
                               {languages.map((lang) => (
                                 <label className="styled-checkbox" key={lang}>

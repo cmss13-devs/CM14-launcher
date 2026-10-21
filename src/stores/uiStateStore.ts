@@ -3,7 +3,7 @@ import { createTauriStore } from "@tauri-store/zustand";
 
 interface UiFilters {
   tags: string[];
-  show18Plus: boolean;
+  showNsfw: boolean;
   showOffline: boolean | null;
   showHubStatus: boolean;
   regions: string[];
@@ -19,12 +19,14 @@ interface RecentConnection {
 
 const MAX_RECENT_CONNECTIONS = 20;
 
+type AgeStatus = "adult" | "minor";
+
 type UiState = {
   [key: string]: unknown;
   recentConnections: RecentConnection[];
   lastViewMode: string | null;
   lastReadAnnouncement: string | null;
-  ageVerified: boolean;
+  ageStatus: AgeStatus | null;
   filters: UiFilters;
 };
 
@@ -32,20 +34,20 @@ interface UiStateActions {
   addRecentConnection: (connection: RecentConnection) => void;
   setLastViewMode: (mode: string) => void;
   setLastReadAnnouncement: (id: string) => void;
-  setAgeVerified: () => void;
+  setAgeStatus: (status: AgeStatus) => void;
   updateFilters: (patch: Partial<UiFilters>) => void;
 }
 
-export type { UiFilters, RecentConnection };
+export type { AgeStatus, UiFilters, RecentConnection };
 
 export const useUiStateStore = create<UiState & UiStateActions>()((set, get) => ({
   recentConnections: [],
   lastViewMode: null,
   lastReadAnnouncement: null,
-  ageVerified: false,
+  ageStatus: null,
   filters: {
     tags: [],
-    show18Plus: false,
+    showNsfw: false,
     showOffline: null,
     showHubStatus: false,
     regions: [],
@@ -64,13 +66,34 @@ export const useUiStateStore = create<UiState & UiStateActions>()((set, get) => 
   },
   setLastViewMode: (mode) => set({ lastViewMode: mode }),
   setLastReadAnnouncement: (id) => set({ lastReadAnnouncement: id }),
-  setAgeVerified: () => set({ ageVerified: true }),
+  setAgeStatus: (status) => set({ ageStatus: status }),
   updateFilters: (patch) => set({ filters: { ...get().filters, ...patch } }),
 }));
 
+export function getAge(dob: Date, now = new Date()): number {
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age--;
+  }
+  return age;
+}
+
+export function selectIsAdult(state: UiState): boolean {
+  return state.ageStatus === "adult";
+}
+
+export function selectNeedsAgeCheck(state: UiState): boolean {
+  return !state.ageStatus;
+}
+
+export const useUiStateHydrated = create<boolean>()(() => false);
+
 export const uiStateTauriStore = createTauriStore("ui-state", useUiStateStore, {
-  autoStart: true,
+  autoStart: false,
   saveOnChange: true,
   saveStrategy: "debounce",
   saveInterval: 500,
 });
+
+uiStateTauriStore.start().finally(() => useUiStateHydrated.setState(true, true));

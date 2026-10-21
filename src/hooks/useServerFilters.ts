@@ -1,26 +1,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { LauncherConfig, Server } from "../bindings";
-import { useUiStateStore } from "../stores/uiStateStore";
+import { selectIsAdult, useUiStateStore } from "../stores/uiStateStore";
+
+export function isNsfwServer(server: Server): boolean {
+  return server.tags?.includes("nsfw") ?? false;
+}
 
 export function useServerFilters(servers: Server[], config: LauncherConfig | null) {
   const filters = useUiStateStore((s) => s.filters);
   const updateFilters = useUiStateStore((s) => s.updateFilters);
+  const isAdult = useUiStateStore(selectIsAdult);
 
   const searchQuery = filters.searchQuery;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
 
   const selectedTags = useMemo(() => new Set(filters.tags), [filters.tags]);
-  const show18Plus = filters.show18Plus;
+  const showNsfw = isAdult && filters.showNsfw;
   const showOffline = filters.showOffline ?? config?.features.show_offline_servers ?? false;
   const showHubStatus = filters.showHubStatus;
   const selectedRegions = useMemo(() => new Set(filters.regions), [filters.regions]);
   const selectedLanguages = useMemo(() => new Set(filters.languages), [filters.languages]);
 
-  const setShow18Plus = useCallback(
+  const setShowNsfw = useCallback(
     (value: boolean) => {
-      updateFilters({ show18Plus: value });
+      updateFilters({ showNsfw: value });
     },
     [updateFilters],
   );
@@ -92,6 +97,7 @@ export function useServerFilters(servers: Server[], config: LauncherConfig | nul
       if (server.tags) for (const tag of server.tags) tagSet.add(tag);
     }
     tagSet.delete("18+");
+    tagSet.delete("nsfw");
     const sorted = Array.from(tagSet).sort();
 
     const pvpIndex = sorted.findIndex((t) => t.toLowerCase() === "pvp");
@@ -142,6 +148,7 @@ export function useServerFilters(servers: Server[], config: LauncherConfig | nul
     }
   }, [categories, regions, languages]);
 
+  const hasNsfw = useMemo(() => isAdult && servers.some(isNsfwServer), [servers, isAdult]);
   const hasOffline = useMemo(() => servers.some((s) => s.status !== "available"), [servers]);
   const hasHubStatus = useMemo(
     () => servers.some((s) => (s.hub_status ?? "").length > 0),
@@ -176,8 +183,10 @@ export function useServerFilters(servers: Server[], config: LauncherConfig | nul
       filtered = filtered.filter((server) => server.name.toLowerCase().includes(query));
     }
 
-    if (!show18Plus) {
-      filtered = filtered.filter((server) => !server.is_18_plus);
+    if (!isAdult) {
+      filtered = filtered.filter((server) => !server.is_18_plus && !isNsfwServer(server));
+    } else if (!showNsfw) {
+      filtered = filtered.filter((server) => !isNsfwServer(server));
     }
 
     if (!showOffline) {
@@ -196,7 +205,8 @@ export function useServerFilters(servers: Server[], config: LauncherConfig | nul
     selectedRegions,
     selectedLanguages,
     searchQuery,
-    show18Plus,
+    isAdult,
+    showNsfw,
     showOffline,
   ]);
 
@@ -205,8 +215,9 @@ export function useServerFilters(servers: Server[], config: LauncherConfig | nul
     setSearchQuery,
     selectedTags,
     toggleTag,
-    show18Plus,
-    setShow18Plus,
+    showNsfw,
+    setShowNsfw,
+    hasNsfw,
     showOffline,
     setShowOffline,
     showHubStatus,

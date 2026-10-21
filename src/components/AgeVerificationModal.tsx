@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { type AgeStatus, getAge } from "../stores/uiStateStore";
 import { Modal, ModalContent } from "./Modal";
 
 interface AgeVerificationModalProps {
   visible: boolean;
-  onVerified: () => void;
-  onClose: () => void;
+  onSubmit: (status: AgeStatus) => void;
+  onClose?: () => void;
 }
 
 type DatePart = "year" | "month" | "day";
@@ -33,11 +34,9 @@ const FIELD_CONFIG: Record<DatePart, { placeholder: string; maxLength: number }>
   day: { placeholder: "DD", maxLength: 2 },
 };
 
-export const AgeVerificationModal = ({
-  visible,
-  onVerified,
-  onClose,
-}: AgeVerificationModalProps) => {
+const noop = () => {};
+
+export const AgeVerificationModal = ({ visible, onSubmit, onClose }: AgeVerificationModalProps) => {
   const { t } = useTranslation();
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
@@ -72,23 +71,20 @@ export const AgeVerificationModal = ({
       return;
     }
 
-    const now = new Date();
-    let age = now.getFullYear() - dob.getFullYear();
-    const monthDiff = now.getMonth() - dob.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
-      age--;
-    }
-
-    if (age < 18) {
-      setError(t("age.tooYoung"));
+    const age = getAge(dob);
+    if (y < 1900 || age < 0) {
+      setError(t("age.invalidDate"));
       return;
     }
 
-    onVerified();
+    setYear("");
+    setMonth("");
+    setDay("");
+    onSubmit(age >= 18 ? "adult" : "minor");
   };
 
   return (
-    <Modal visible={visible} onClose={onClose} closeOnOverlayClick title={t("age.title")}>
+    <Modal visible={visible} onClose={onClose ?? noop} showClose={!!onClose} title={t("age.title")}>
       <ModalContent>
         <p>{t("age.prompt")}</p>
         <form onSubmit={handleSubmit} className="age-verification-form">
