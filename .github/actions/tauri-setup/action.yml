@@ -1,5 +1,5 @@
 name: "Tauri Build Setup"
-description: "Common setup steps for all Tauri builds: toolchains, caches, dependencies, and HWID injection"
+description: "Common setup steps for all Tauri builds: toolchains, caches, dependencies, and launcher module injection"
 
 inputs:
   cache-key:
@@ -10,7 +10,7 @@ inputs:
     required: false
     default: "SS13 Launcher"
   ssh-deploy-key:
-    description: "SSH private key for the HWID crate"
+    description: "SSH private key for the private launcher-modules repository"
     required: true
 
 runs:
@@ -116,14 +116,14 @@ runs:
           -o ~/.cache/tauri/quick-sharun.sh
         chmod +x ~/.cache/tauri/quick-sharun.sh
 
-    - name: Configure SSH for private HWID crate
+    - name: Configure SSH for private launcher modules
       uses: webfactory/ssh-agent@v0.10.0
       with:
         ssh-private-key: ${{ inputs.ssh-deploy-key }}
 
-    - name: Inject real HWID crate
+    - name: Inject launcher modules
       shell: bash
-      run: ./scripts/inject-hwid.sh
+      run: ./scripts/inject-modules.sh
 
     - name: Set HWID signing key path
       shell: bash

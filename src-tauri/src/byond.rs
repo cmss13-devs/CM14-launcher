@@ -1434,6 +1434,8 @@ async fn connect_impl(app: AppHandle, req: ConnectionRequest) -> CommandResult<C
                 return Err(CommandError::NotAuthenticated);
             }
             tracing::info!("Got web_id, launching byond.exe with web authentication");
+            #[cfg(feature = "session-bridge")]
+            crate::session_bridge::close(&app).await;
 
             let mut existing_pids = get_dreamseeker_pids();
 
@@ -1535,6 +1537,26 @@ async fn connect_impl(app: AppHandle, req: ConnectionRequest) -> CommandResult<C
                 Some(relay_port) => ("127.0.0.1".to_string(), relay_port.to_string()),
                 None => (host.clone(), port.clone()),
             };
+            // Hub-ticket connections go through the session bridge, in front of the relay if there
+            // is one, so reconnects keep their params.
+            #[cfg(feature = "session-bridge")]
+            let (connect_host, connect_port) =
+                if matches!(access_method, AccessMethod::HubTicket(_)) {
+                    match crate::session_bridge::route(
+                        &app,
+                        &connect_host,
+                        &connect_port,
+                        server_id.clone(),
+                    )
+                    .await
+                    {
+                        Some(local_port) => ("127.0.0.1".to_string(), local_port.to_string()),
+                        None => (connect_host, connect_port),
+                    }
+                } else {
+                    crate::session_bridge::close(&app).await;
+                    (connect_host, connect_port)
+                };
             let connect_url = build_connect_url(
                 &connect_host,
                 &connect_port,

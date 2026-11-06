@@ -24,6 +24,7 @@ dependencies = [
  "http2byond",
  "keyring",
  "launcher-hwid",
+ "launcher-session-bridge",
  "libc",
  "oauth2",
  "open",
@@ -2619,6 +2620,13 @@ dependencies = [
 [[package]]
 name = "launcher-hwid"
 version = "0.1.0"
+
+[[package]]
+name = "launcher-session-bridge"
+version = "0.1.0"
+dependencies = [
+ "tokio",
+]
 
 [[package]]
 name = "lazy_static"

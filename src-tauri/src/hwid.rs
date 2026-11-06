@@ -26,7 +26,8 @@ pub async fn exchange_hub_ticket(token: &str, server_id: &str) -> Result<String,
         config.variant,
     )
     .await?;
-    tracing::info!(server_id, ticket = %ticket, "exchange_hub_ticket: got auth ticket from hub");
+    let ticket_prefix: String = ticket.chars().take(6).collect();
+    tracing::info!(server_id, %ticket_prefix, "exchange_hub_ticket: got auth ticket from hub");
     Ok(ticket)
 }
 

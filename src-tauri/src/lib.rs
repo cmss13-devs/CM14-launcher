@@ -16,6 +16,8 @@ mod relay_proxy;
 mod relays;
 mod server_ping;
 mod servers;
+#[cfg(feature = "session-bridge")]
+mod session_bridge;
 mod settings;
 mod singleplayer;
 #[cfg(feature = "steam")]

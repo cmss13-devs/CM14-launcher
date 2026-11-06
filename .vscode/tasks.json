@@ -28,7 +28,7 @@
     {
       "label": "Dev (HWID)",
       "type": "shell",
-      "command": "bash ./scripts/with-hwid.sh npm run tauri -- dev -- --features hwid",
+      "command": "bash ./scripts/with-modules.sh npm run tauri -- dev -- --features hwid",
       "dependsOn": ["npm install"],
       "problemMatcher": []
     },
@@ -49,7 +49,7 @@
     {
       "label": "Build (HWID)",
       "type": "shell",
-      "command": "bash ./scripts/with-hwid.sh npm run tauri -- build -- --features hwid",
+      "command": "bash ./scripts/with-modules.sh npm run tauri -- build -- --features hwid",
       "dependsOn": ["npm install"],
       "problemMatcher": []
     }
