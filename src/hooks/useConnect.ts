@@ -97,8 +97,9 @@ export const useConnect = () => {
     [handlers, showError],
   );
 
-  const launchSs14 = async (wizden: boolean) => {
-    const result = await commands.launchSs14(wizden);
+  const launchSs14 = async (wizden: boolean, createCm: boolean) => {
+    const result = await commands.launchSs14(wizden, createCm);
+    if (result.status === "error" && result.error.type === "ss14_link_required") return "link";
     if (result.status === "error") {
       showError(formatCommandError(result.error));
     } else if (result.data.auth_error) {

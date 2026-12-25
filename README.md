@@ -34,8 +34,16 @@ A launcher for Space Station 13 servers, using [Tauri](https://v2.tauri.app/) an
 Set `CM14_SS14_URL` at build time to the HTTPS status **base** of the target server, for
 example `https://games.example.org/cm14/`. The launcher appends `info`. Without this
 setting, the CM14 row stays hidden and the command is disabled. The generic SS13
-launcher always disables it. The Steam workflow reads the two repository variables
-`CM14_SS14_URL` and `CM14_AUTH_URL` for the CM variant only.
+launcher always disables it. The Steam workflow reads the repository variables
+`CM14_SS14_URL`, `CM14_AUTH_URL` and `CM14_ACCOUNT_URL` for the CM variant only.
+
+Set `CM14_ACCOUNT_URL` to the trusted HTTPS CM account page for the same environment.
+It defaults to `https://db.cm-ss13.com/account`. On first CM sign-in, returning players
+should open account settings and link Space Station 14 with the same CM account they
+use in the launcher. Then select **Check link and join**. This keeps their Wizden
+UUID, CM14 characters and CM14 hours. **Start a separate CM profile** creates a
+distinct history. Later merges require staff review. If a verified link is removed,
+reconnect the original Space Station 14 account to regain access through CM.
 
 - **Join CM14** uses the selected CM-SS13 or Steam login. Install the complete
   matching standalone client beside the launcher at `cm14/Content.Client.exe` on
@@ -47,7 +55,7 @@ launcher always disables it. The Steam workflow reads the two repository variabl
   login, engine and content downloads. It works without the CM client or broker.
 
 The CM path requires the [CM API broker](https://github.com/cmss13-devs/cm-api-rs/pull/8)
-**with the launch ticket extension**. Set `CM14_AUTH_URL` to its HTTPS base for staging.
+**with launch tickets and verified account linking**. Set `CM14_AUTH_URL` to its HTTPS base for staging.
 An empty value uses `https://db.cm-ss13.com/api/ss14auth/`. Only use a trusted CM host.
 The launcher exchanges the CM access token at `POST api/launch`. The game receives
 the one-use ticket, broker URL, player ID and server public key in its process environment.

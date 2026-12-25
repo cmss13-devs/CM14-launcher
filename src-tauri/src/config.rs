@@ -121,7 +121,11 @@ pub fn get_config() -> LauncherConfig {
             steam_auth: Some("https://db.cm-ss13.com/api/Steam/Authenticate"),
             byond_hash_api: Some("https://db.cm-ss13.com/api/ByondHash"),
             register_url: None,
-            account_url: None,
+            account_url: Some(
+                option_env!("CM14_ACCOUNT_URL")
+                    .filter(|url| url.starts_with("https://"))
+                    .unwrap_or("https://db.cm-ss13.com/account"),
+            ),
             help_url: "https://github.com/spacestation13/launcher/issues",
         },
         strings: LauncherStrings {

@@ -129,9 +129,22 @@ fn http_client() -> reqwest::Result<Client> {
         .build()
 }
 
-async fn exchange(http: &Client, broker: &Url, method: AccessMethod) -> CommandResult<Launch> {
+async fn exchange(
+    http: &Client,
+    broker: &Url,
+    method: AccessMethod,
+    create_cm: bool,
+) -> CommandResult<Launch> {
     let response = http
-        .post(broker.join("api/launch").map_err(|_| invalid_config())?)
+        .post(
+            broker
+                .join(if create_cm {
+                    "api/launch?create_cm=true"
+                } else {
+                    "api/launch"
+                })
+                .map_err(|_| invalid_config())?,
+        )
         .header(AUTHORIZATION, format!("SS14Auth {}", credential(method)?))
         .send()
         .await?;
@@ -141,8 +154,11 @@ async fn exchange(http: &Client, broker: &Url, method: AccessMethod) -> CommandR
             .await
             .map_err(|_| CommandError::InvalidResponse("Invalid CM14 login response".into())),
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(CommandError::TokenExpired),
+        StatusCode::PRECONDITION_REQUIRED => Err(CommandError::Ss14LinkRequired),
+        StatusCode::LOCKED => Err(CommandError::InvalidResponse("CM14 history needs review. Contact staff to migrate your existing progress before playing through CM.".into())),
+        StatusCode::GONE => Err(CommandError::InvalidResponse("Reconnect your original Space Station 14 account in CM account settings.".into())),
         StatusCode::CONFLICT => Err(CommandError::InvalidResponse(
-            "That Space Wizards account is already linked to another CM account.".into(),
+            "Conflicting account links. Contact CM14 staff before continuing.".into(),
         )),
         status => Err(CommandError::Network(format!(
             "CM14 login failed ({status})"
@@ -255,7 +271,11 @@ fn open_wizden(_app: &tauri::AppHandle, address: &str) -> CommandResult<()> {
 
 #[tauri::command]
 #[specta::specta]
-pub async fn launch_ss14(app: tauri::AppHandle, wizden: bool) -> CommandResult<ConnectionResult> {
+pub async fn launch_ss14(
+    app: tauri::AppHandle,
+    wizden: bool,
+    create_cm: bool,
+) -> CommandResult<ConnectionResult> {
     if !enabled() {
         return Err(invalid_config());
     }
@@ -302,7 +322,7 @@ pub async fn launch_ss14(app: tauri::AppHandle, wizden: bool) -> CommandResult<C
             })
         }
     };
-    let launch = exchange(&http, &broker, method).await?;
+    let launch = exchange(&http, &broker, method, create_cm).await?;
     spawn_game(&mut game_command(path, &address, &broker, target, launch)?)?;
     Ok(success)
 }
@@ -405,6 +425,10 @@ mod tests {
         let handler = std::thread::spawn(move || {
             for (auth, status) in [
                 ("SS14Auth steam:example", 200),
+                ("SS14Auth oidc", 428),
+                ("SS14Auth oidc", 200),
+                ("SS14Auth oidc", 423),
+                ("SS14Auth oidc", 410),
                 ("SS14Auth oidc", 409),
                 ("SS14Auth oidc", 302),
             ] {
@@ -413,7 +437,12 @@ mod tests {
                     .unwrap()
                     .unwrap();
                 assert_eq!(req.method(), &tiny_http::Method::Post);
-                assert_eq!(req.url(), "/api/ss14auth/api/launch");
+                let expected = if auth == "SS14Auth oidc" && status == 200 {
+                    "/api/ss14auth/api/launch?create_cm=true"
+                } else {
+                    "/api/ss14auth/api/launch"
+                };
+                assert_eq!(req.url(), expected);
                 assert!(req
                     .headers()
                     .iter()
@@ -425,7 +454,7 @@ mod tests {
             }
         });
         let http = http_client().unwrap();
-        let response = exchange(&http, &base, AccessMethod::Steam("example".into()))
+        let response = exchange(&http, &base, AccessMethod::Steam("example".into()), false)
             .await
             .unwrap();
         assert_eq!(response.user_name, "Marine");
@@ -434,11 +463,18 @@ mod tests {
             token: "oidc".into(),
         };
         assert!(matches!(
-            exchange(&http, &base, oidc()).await,
-            Err(CommandError::InvalidResponse(_))
+            exchange(&http, &base, oidc(), false).await,
+            Err(CommandError::Ss14LinkRequired)
         ));
+        assert!(exchange(&http, &base, oidc(), true).await.is_ok());
+        for expected in ["migrate", "Reconnect", "account"] {
+            assert!(matches!(
+                exchange(&http, &base, oidc(), false).await,
+                Err(CommandError::InvalidResponse(reason)) if reason.to_ascii_lowercase().contains(&expected.to_ascii_lowercase())
+            ));
+        }
         assert!(
-            matches!(exchange(&http,&base,oidc()).await,Err(CommandError::Network(reason)) if reason.contains("302"))
+            matches!(exchange(&http,&base,oidc(),false).await,Err(CommandError::Network(reason)) if reason.contains("302"))
         );
         handler.join().unwrap();
     }
