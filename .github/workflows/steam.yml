@@ -137,6 +137,7 @@ jobs:
           STEAM_APP_NAME: ${{ matrix.steam-app-name }}
           CM14_SS14_URL: ${{ matrix.variant == 'cm' && vars.CM14_SS14_URL || '' }}
           CM14_AUTH_URL: ${{ matrix.variant == 'cm' && vars.CM14_AUTH_URL || '' }}
+          CM14_ACCOUNT_URL: ${{ matrix.variant == 'cm' && vars.CM14_ACCOUNT_URL || '' }}
           TAURI_BUNDLER_NEW_APPIMAGE_FORMAT: "true"
           ADD_DIR: "/tmp/lib/${{ matrix.sidecar-app-name }}"
           SS13HWID_SIGNING_KEY_PATH: ${{ env.SS13HWID_SIGNING_KEY_PATH }}

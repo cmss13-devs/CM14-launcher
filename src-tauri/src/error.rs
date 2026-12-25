@@ -8,6 +8,10 @@ pub enum CommandError {
     #[error("network error: {0}")]
     Network(String),
 
+    #[error("Choose how to link your Space Station 14 account")]
+    #[serde(rename = "ss14_link_required")]
+    Ss14LinkRequired,
+
     #[error("authentication required")]
     NotAuthenticated,
 

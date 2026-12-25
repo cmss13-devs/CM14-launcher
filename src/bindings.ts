@@ -33,9 +33,9 @@ async connectToServer(serverId: string, source: string | null) : Promise<Result<
     else return { status: "error", error: e  as any };
 }
 },
-async launchSs14(wizden: boolean) : Promise<Result<ConnectionResult, CommandError>> {
+async launchSs14(wizden: boolean, createCm: boolean) : Promise<Result<ConnectionResult, CommandError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("launch_ss14", { wizden }) };
+    return { status: "ok", data: await TAURI_INVOKE("launch_ss14", { wizden, createCm }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -569,7 +569,7 @@ export type AuthState = { logged_in: boolean; user: UserInfo | null; loading: bo
 export type ByondLoginResult = { username: string | null }
 export type ByondSessionCheck = { logged_in: boolean; username: string | null; web_id: string | null }
 export type ByondVersionInfo = { version: string; installed: boolean; path: string | null; last_used: string | null }
-export type CommandError = { type: "network"; data: string } | { type: "not_authenticated" } | { type: "token_expired" } | { type: "requires_2fa" } | { type: "requires_tos"; data: { suggested_username: string | null } } | { type: "invalid_credentials" } | { type: "account_locked" } | { type: "update_required" } | { type: "requires_linking"; data: { url: string } } | { type: "not_found"; data: string } | { type: "io"; data: string } | { type: "not_configured"; data: { feature: string } } | { type: "unsupported_platform"; data: { feature: string; platform: string } } | { type: "busy"; data: { operation: string } } | { type: "cancelled"; data: { operation: string } } | { type: "timeout"; data: { operation: string } } | { type: "internal"; data: string } | { type: "webview"; data: string } | { type: "invalid_response"; data: string } | { type: "invalid_input"; data: string }
+export type CommandError = { type: "network"; data: string } | { type: "ss14_link_required" } | { type: "not_authenticated" } | { type: "token_expired" } | { type: "requires_2fa" } | { type: "requires_tos"; data: { suggested_username: string | null } } | { type: "invalid_credentials" } | { type: "account_locked" } | { type: "update_required" } | { type: "requires_linking"; data: { url: string } } | { type: "not_found"; data: string } | { type: "io"; data: string } | { type: "not_configured"; data: { feature: string } } | { type: "unsupported_platform"; data: { feature: string; platform: string } } | { type: "busy"; data: { operation: string } } | { type: "cancelled"; data: { operation: string } } | { type: "timeout"; data: { operation: string } } | { type: "internal"; data: string } | { type: "webview"; data: string } | { type: "invalid_response"; data: string } | { type: "invalid_input"; data: string }
 export type ConnectionResult = { success: boolean; message: string; auth_error: AuthError | null }
 export type DirectConnectInfo = { hostname: string; port: number; server_id: string | null; trust: DirectConnectTrust; verified_domain?: string | null; server_name?: string | null; server_description?: string | null; server_region?: string | null; players?: number | null; player_cap?: number | null; map_name?: string | null; status?: string | null; tags?: string[] }
 export type DirectConnectTrust = "HubVerified" | "HubKnown" | "DomainAttested" | "SelfReported" | "ByondOnly" | "Unreachable"

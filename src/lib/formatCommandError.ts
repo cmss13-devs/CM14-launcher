@@ -7,6 +7,8 @@ export function formatCommandError(err: CommandError): string {
   switch (err.type) {
     case "network":
       return t("errors.network", { detail: err.data });
+    case "ss14_link_required":
+      return t("ss14.linkHelp");
     case "not_authenticated":
       return t("errors.not_authenticated");
     case "token_expired":
