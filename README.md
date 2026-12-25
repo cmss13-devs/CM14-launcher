@@ -29,6 +29,36 @@ A launcher for Space Station 13 servers, using [Tauri](https://v2.tauri.app/) an
 - BYOND Authentication via pager
 - Steam Authentication via Authentication ticket flow/Authentik backend
 
+### CM14 sign-in (CM builds only)
+
+Set `CM14_SS14_URL` at build time to the HTTPS status **base** of the target server, for
+example `https://games.example.org/cm14/`. The launcher appends `info`. Without this
+setting, the CM14 row stays hidden and the command is disabled. The generic SS13
+launcher always disables it. The Steam workflow reads the two repository variables
+`CM14_SS14_URL` and `CM14_AUTH_URL` for the CM variant only.
+
+- **Join CM14** uses the selected CM-SS13 or Steam login. Install the complete
+  matching standalone client beside the launcher at `cm14/Content.Client.exe` on
+  Windows or `cm14/Content.Client` on Linux. Keep the client resources and dependencies
+  with the executable. A content-only archive cannot run on its own. Ship this
+  directory separately in the Steam library until client distribution is integrated.
+- **Open in Wizden** sends only the server address to the Steam-installed SS14 Playtest
+  launcher, falling back to the system's `ss14s://` handler. Wizden manages its own
+  login, engine and content downloads. It works without the CM client or broker.
+
+The CM path requires the [CM API broker](https://github.com/cmss13-devs/cm-api-rs/pull/8)
+**with the launch ticket extension**. Set `CM14_AUTH_URL` to its HTTPS base for staging.
+An empty value uses `https://db.cm-ss13.com/api/ss14auth/`. Only use a trusted CM host.
+The launcher exchanges the CM access token at `POST api/launch`. The game receives
+the one-use ticket, broker URL, player ID and server public key in its process environment.
+A new connection after the ticket is spent requires another launch.
+
+For staging, use a server whose `/info` advertises authentication and a public key.
+Set its `connect_address` to the game UDP endpoint when that differs from the HTTPS
+host and port. Keep its existing Wizden build metadata. Test CM login, linked Steam
+login and Wizden login against the same server. Confirm that linked accounts have the
+same player ID, and that an unlinked account cannot claim another player's ID.
+
 ### Rich Presence
 
 - Supports Steam and Discord rich presence

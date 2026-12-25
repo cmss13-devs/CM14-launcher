@@ -24,6 +24,15 @@
     "showMore": "Show more ({{count}})",
     "showLess": "Show less"
   },
+  "ss14": {
+    "name": "Colonial Marines 14",
+    "steam": "Use your linked Steam account",
+    "cm": "Use your CM-SS13 account",
+    "unsupported": "Select Steam or CM-SS13 in Settings to join with the CM client.",
+    "wizden": "Open in Wizden",
+    "join": "Join CM14",
+    "joining": "Starting…"
+  },
   "errors": {
     "network": "Network error: {{detail}}",
     "not_authenticated": "You must log in to continue.",

@@ -24,6 +24,7 @@ import {
   UpdateNotification,
   WineSetupModal,
 } from "./components";
+import { Ss14Server } from "./components/Ss14Server";
 import type { ViewMode } from "./components/ServerFilterPanel";
 import {
   AuthFlowProvider,
@@ -333,6 +334,7 @@ const AppContent = () => {
               <HomePage servers={servers} />
             ) : (
               <div className="server-list">
+                {config?.features.ss14 && <Ss14Server />}
                 {serversLoading && servers.length === 0 && (
                   <div className="server-loading">{t("servers.loading")}</div>
                 )}
