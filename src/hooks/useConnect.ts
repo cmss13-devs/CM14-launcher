@@ -97,5 +97,16 @@ export const useConnect = () => {
     [handlers, showError],
   );
 
-  return { connect, connectToAddress };
+  const launchSs14 = async (wizden: boolean) => {
+    const result = await commands.launchSs14(wizden);
+    if (result.status === "error") {
+      showError(formatCommandError(result.error));
+    } else if (result.data.auth_error) {
+      dispatchAuthError(result.data.auth_error, handlers);
+    } else if (!result.data.success) {
+      showError(result.data.message);
+    }
+  };
+
+  return { connect, connectToAddress, launchSs14 };
 };

@@ -19,6 +19,7 @@ mod servers;
 #[cfg(feature = "session-bridge")]
 mod session_bridge;
 mod settings;
+mod ss14;
 mod singleplayer;
 #[cfg(feature = "steam")]
 mod steam;
@@ -57,6 +58,7 @@ use settings::{
     set_rendering_pipeline, set_rich_presence, set_theme, set_whitelisted_server, toggle_favorite,
     toggle_server_notifications, trust_direct_connect_address,
 };
+use ss14::launch_ss14;
 use singleplayer::{
     delete_singleplayer, get_latest_singleplayer_release, get_singleplayer_status,
     install_singleplayer, launch_singleplayer,
@@ -261,6 +263,7 @@ pub fn build_specta() -> tauri_specta::Builder<tauri::Wry> {
         check_byond_version,
         install_byond_version,
         connect_to_server,
+        launch_ss14,
         connect_to_url,
         connect_to_address,
         resolve_direct_connect,
