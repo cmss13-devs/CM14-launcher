@@ -97,9 +97,19 @@ jobs:
           cache-key: ${{ matrix.platform }}-${{ inputs.variant }}
           ssh-deploy-key: ${{ secrets.SS13HWID_DEPLOY_KEY }}
 
+      - uses: ./.github/actions/ss14
+        if: inputs.variant == 'cm'
+
+      - name: Include the SS14 helper in the CM AppImage
+        if: inputs.variant == 'cm' && runner.os == 'Linux'
+        run: cp -a src-tauri/ss14 "/tmp/lib/SS13 Launcher/"
+
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CM14_SS14_URL: ${{ inputs.variant == 'cm' && vars.CM14_SS14_URL || '' }}
+          CM14_AUTH_URL: ${{ inputs.variant == 'cm' && vars.CM14_AUTH_URL || '' }}
+          CM14_ACCOUNT_URL: ${{ inputs.variant == 'cm' && vars.CM14_ACCOUNT_URL || '' }}
           TAURI_BUNDLER_NEW_APPIMAGE_FORMAT: "true"
           ADD_DIR: "/tmp/lib/SS13 Launcher"
           SS13HWID_SIGNING_KEY_PATH: ${{ env.SS13HWID_SIGNING_KEY_PATH }}
@@ -110,7 +120,7 @@ jobs:
           releaseName: ${{ github.ref == 'refs/heads/dev' && 'v__VERSION__-dev' || 'v__VERSION__' }}
           releaseBody: "See the assets to download this version and install."
           prerelease: ${{ github.ref == 'refs/heads/dev' }}
-          args: --features ${{ inputs.features }} ${{ inputs.tauri-configs }} ${{ matrix.platform == 'ubuntu-24.04' && '--config src-tauri/tauri.linux.conf.json' || '' }}
+          args: --features ${{ inputs.features }} ${{ inputs.tauri-configs }} ${{ inputs.variant == 'cm' && runner.os == 'Windows' && '--config src-tauri/tauri.ss14.conf.json' || '' }} ${{ matrix.platform == 'ubuntu-24.04' && '--config src-tauri/tauri.linux.conf.json' || '' }}
           updaterJsonPreferNsis: ${{ inputs.updater-json-prefer-nsis }}
           tauriScript: ${{ matrix.platform == 'ubuntu-24.04' && 'cargo tauri' || 'npx tauri' }}
 
@@ -131,6 +141,9 @@ jobs:
 
           mkdir -p portable-linux
           cp -r AppDir/* portable-linux/
+          if [[ "${{ inputs.variant }}" == "cm" && ! -x "portable-linux/lib/SS13 Launcher/ss14/SS14.Launcher" ]]; then
+            cp -a src-tauri/ss14 portable-linux/
+          fi
           rm -rf portable-linux/share/terminfo
 
           cp -r src-tauri/webview2-runtime portable-linux/webview2-runtime

@@ -24,8 +24,8 @@ import {
   UpdateNotification,
   WineSetupModal,
 } from "./components";
-import { Ss14Server } from "./components/Ss14Server";
 import type { ViewMode } from "./components/ServerFilterPanel";
+import { Ss14Server } from "./components/Ss14Server";
 import {
   AuthFlowProvider,
   ErrorProvider,
@@ -326,7 +326,9 @@ const AppContent = () => {
               />
             )}
             <HubAnnouncements announcements={announcements} />
-            {viewMode === "news" ? (
+            {viewMode === "ss14" && config?.features.ss14 ? (
+              <Ss14Server />
+            ) : viewMode === "news" ? (
               <NewsPage announcements={announcements} />
             ) : viewMode === "singleplayer" && config?.features.singleplayer ? (
               <SinglePlayerPanel />
@@ -334,7 +336,9 @@ const AppContent = () => {
               <HomePage servers={servers} />
             ) : (
               <div className="server-list">
-                {config?.features.ss14 && <Ss14Server />}
+                {config?.features.ss14 && (
+                  <Ss14Server openBrowser={() => handleViewModeChange("ss14")} />
+                )}
                 {serversLoading && servers.length === 0 && (
                   <div className="server-loading">{t("servers.loading")}</div>
                 )}
@@ -344,15 +348,11 @@ const AppContent = () => {
                   </div>
                 )}
                 {filteredServers.map((server) => (
-                  <ServerItem
-                    key={server.url}
-                    server={server}
-                    showHubStatus={showHubStatus}
-                  />
+                  <ServerItem key={server.url} server={server} showHubStatus={showHubStatus} />
                 ))}
               </div>
             )}
-            {lastUpdated !== null && (
+            {viewMode !== "ss14" && lastUpdated !== null && (
               <div className="refresh-bar">
                 <div key={lastUpdated} className="refresh-bar-fill" />
               </div>
@@ -362,13 +362,17 @@ const AppContent = () => {
 
         <footer className="section footer">
           <div className="account-info">
-            <AccountInfo />
+            {viewMode === "ss14" && config?.features.ss14 ? (
+              <span className="server-details">{t("ss14.footer")}</span>
+            ) : (
+              <AccountInfo />
+            )}
           </div>
           <div className="footer-actions">
             {config && config.social_links.length > 0 && (
               <SocialLinks links={config.social_links} />
             )}
-            {config?.features.relay_selector && (
+            {viewMode !== "ss14" && config?.features.relay_selector && (
               <RelayDropdown
                 relays={relays}
                 selectedRelay={selectedRelay}

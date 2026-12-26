@@ -28,3 +28,4 @@ dist-ssr
 *.bak
 resources/
 src-tauri/webview2-runtime/
+src-tauri/ss14/

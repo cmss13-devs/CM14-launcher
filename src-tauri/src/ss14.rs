@@ -1,16 +1,19 @@
-//! Only build-time configuration can select the server, broker and bundled client.
-//! The webview can request a launch, but never supplies paths, addresses or credentials.
+//! Only the built-in CM14 destination may request a CM login or use the CM client.
+//! Third-party servers always take the stock loader and a separate Wizden identity.
+pub mod accounts;
+pub mod browser;
+
+use browser::{Identity, Ss14Policy, Ss14Result};
 use std::{path::PathBuf, process::Command, time::Duration};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use reqwest::{header::AUTHORIZATION, Client, StatusCode};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use url::Url;
 use uuid::Uuid;
 
 use crate::{
     auth::access::{resolve_access_method, AccessMethod},
-    byond::ConnectionResult,
     error::{CommandError, CommandResult},
 };
 
@@ -22,7 +25,23 @@ const CLIENT: &str = if cfg!(windows) {
 };
 
 pub fn enabled() -> bool {
-    cfg!(feature = "cm_ss13") && SERVER.is_some_and(|s| !s.is_empty())
+    cfg!(feature = "cm_ss13")
+}
+
+fn require_browser() -> CommandResult<()> {
+    if enabled() {
+        Ok(())
+    } else {
+        Err(invalid_config())
+    }
+}
+
+fn broker() -> CommandResult<Url> {
+    https_base(
+        option_env!("CM14_AUTH_URL")
+            .filter(|s| !s.is_empty())
+            .unwrap_or("https://db.cm-ss13.com/api/ss14auth/"),
+    )
 }
 
 fn https_base(value: &str) -> CommandResult<Url> {
@@ -56,6 +75,7 @@ fn invalid_config() -> CommandError {
 struct ServerInfo {
     connect_address: Option<String>,
     auth: ServerAuth,
+    privacy_policy: Option<Ss14Policy>,
 }
 
 #[derive(Deserialize)]
@@ -155,8 +175,10 @@ async fn exchange(
             .map_err(|_| CommandError::InvalidResponse("Invalid CM14 login response".into())),
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(CommandError::TokenExpired),
         StatusCode::PRECONDITION_REQUIRED => Err(CommandError::Ss14LinkRequired),
-        StatusCode::LOCKED => Err(CommandError::InvalidResponse("CM14 history needs review. Contact staff to migrate your existing progress before playing through CM.".into())),
-        StatusCode::GONE => Err(CommandError::InvalidResponse("Reconnect your original Space Station 14 account in CM account settings.".into())),
+        StatusCode::LOCKED => Err(CommandError::Ss14MigrationRequired),
+        StatusCode::GONE => Err(CommandError::InvalidResponse(
+            "Reconnect your original Space Station 14 account in CM account settings.".into(),
+        )),
         StatusCode::CONFLICT => Err(CommandError::InvalidResponse(
             "Conflicting account links. Contact CM14 staff before continuing.".into(),
         )),
@@ -166,13 +188,7 @@ async fn exchange(
     }
 }
 
-fn game_command(
-    path: PathBuf,
-    address: &str,
-    broker: &Url,
-    target: Target,
-    launch: Launch,
-) -> CommandResult<Command> {
+fn validate_ticket(launch: &Launch) -> CommandResult<()> {
     let invalid = || CommandError::InvalidResponse("Invalid CM14 identity or ticket".into());
     let user_id = Uuid::try_parse(&launch.user_id).map_err(|_| invalid())?;
     if user_id.is_nil()
@@ -188,6 +204,20 @@ fn game_command(
     {
         return Err(invalid());
     }
+    Ok(())
+}
+
+fn game_command(
+    path: PathBuf,
+    address: &str,
+    broker: &Url,
+    target: Target,
+    launch: Launch,
+) -> CommandResult<Command> {
+    if broker.as_str() != accounts::ISSUER {
+        validate_ticket(&launch)?;
+    }
+    let user_id = Uuid::try_parse(&launch.user_id).map_err(|_| invalid_config())?;
     let mut cmd = Command::new(&path);
     cmd.current_dir(path.parent().ok_or_else(invalid_config)?)
         .args([
@@ -269,62 +299,140 @@ fn open_wizden(_app: &tauri::AppHandle, address: &str) -> CommandResult<()> {
     crate::open_url::open(address)
 }
 
+#[derive(Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Ss14Link {
+    user_id: String,
+    user_name: String,
+    registered: bool,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn ss14_link_status(app: tauri::AppHandle) -> CommandResult<Ss14Link> {
+    require_browser()?;
+    let method = resolve_access_method(&app, &[], None)
+        .await
+        .map_err(|_| CommandError::NotAuthenticated)?;
+    let response = http_client()?
+        .get(
+            broker()?
+                .join("api/link-status")
+                .map_err(|_| invalid_config())?,
+        )
+        .header(AUTHORIZATION, format!("SS14Auth {}", credential(method)?))
+        .send()
+        .await?;
+    match response.status() {
+        StatusCode::OK => response
+            .json()
+            .await
+            .map_err(|_| CommandError::InvalidResponse("Invalid CM14 link status.".into())),
+        StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(CommandError::TokenExpired),
+        StatusCode::PRECONDITION_REQUIRED => Err(CommandError::Ss14LinkRequired),
+        StatusCode::LOCKED => Err(CommandError::Ss14MigrationRequired),
+        StatusCode::GONE => Err(CommandError::InvalidResponse(
+            "Reconnect your original SS14 account in CM account settings.".into(),
+        )),
+        StatusCode::CONFLICT => Err(CommandError::InvalidResponse(
+            "Conflicting account links. Contact CM14 staff.".into(),
+        )),
+        status => Err(CommandError::Network(format!(
+            "CM14 link check failed ({status})"
+        ))),
+    }
+}
+
+#[derive(Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Ss14Route {
+    External,
+    Server {
+        address: String,
+        id: String,
+    },
+    #[serde(rename = "cm14")]
+    Cm14 {
+        id: Option<String>,
+        create: bool,
+        bundled: bool,
+    },
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn launch_ss14(
     app: tauri::AppHandle,
-    wizden: bool,
-    create_cm: bool,
-) -> CommandResult<ConnectionResult> {
-    if !enabled() {
-        return Err(invalid_config());
-    }
-    let server = https_base(SERVER.ok_or_else(invalid_config)?)?;
-    let address = wizden_address(&server);
-    let success = ConnectionResult {
-        success: true,
-        message: String::new(),
-        auth_error: None,
-    };
-    if wizden {
-        // Wizden handles its own sign-in and downloads. Never exchange a CM credential here.
-        open_wizden(&app, &address)?;
-        return Ok(success);
-    }
-
-    let path = std::env::current_exe()?.with_file_name("cm14").join(CLIENT);
-    if !path.is_file() {
-        return Err(CommandError::NotFound(
-            "CM14 client missing. Verify the Steam install or open with Wizden.".into(),
-        ));
-    }
-    let broker = https_base(
-        option_env!("CM14_AUTH_URL")
-            .filter(|s| !s.is_empty())
-            .unwrap_or("https://db.cm-ss13.com/api/ss14auth/"),
-    )?;
-    let http = http_client()?;
-    let info = http
-        .get(server.join("info").map_err(|_| invalid_config())?)
-        .send()
-        .await?
-        .error_for_status()?
-        .json()
-        .await?;
-    let target = target(&server, info)?;
-    let method = match resolve_access_method(&app, &[], None).await {
-        Ok(method) => method,
-        Err(error) => {
-            return Ok(ConnectionResult {
-                success: false,
-                message: String::new(),
-                auth_error: Some(error),
+    route: Ss14Route,
+    accepted: Option<Ss14Policy>,
+) -> CommandResult<Ss14Result> {
+    require_browser()?;
+    let cm_server = || https_base(SERVER.ok_or_else(invalid_config)?);
+    match route {
+        Ss14Route::External => {
+            open_wizden(&app, &wizden_address(&cm_server()?))?;
+            Ok(Ss14Result::default())
+        }
+        Ss14Route::Server { address, id } => {
+            let address = browser::address(&address)?;
+            let session = accounts::selected(&id).await?;
+            browser::join(&app, address, Identity::Wizden(session), accepted).await
+        }
+        Ss14Route::Cm14 {
+            id,
+            create,
+            bundled,
+        } => {
+            let server = cm_server()?;
+            let address = wizden_address(&server);
+            let identity = if let Some(id) = id {
+                Identity::Wizden(accounts::selected(&id).await?)
+            } else {
+                match resolve_access_method(&app, &[], None).await {
+                    Ok(method) => Identity::Cm { method, create },
+                    Err(error) => {
+                        return Ok(Ss14Result {
+                            auth_error: Some(error),
+                            ..Default::default()
+                        })
+                    }
+                }
+            };
+            if !bundled {
+                return browser::join(&app, address, identity, accepted).await;
+            }
+            let path = browser::cm_client()?;
+            if !path.is_file() {
+                return Err(CommandError::NotFound(
+                    "CM14 client missing. Select the stock client.".into(),
+                ));
+            }
+            let info: ServerInfo = http_client()?
+                .get(server.join("info").map_err(|_| invalid_config())?)
+                .send()
+                .await?
+                .error_for_status()?
+                .json()
+                .await?;
+            if info.privacy_policy.is_some() && info.privacy_policy != accepted {
+                return Ok(Ss14Result {
+                    policy: info.privacy_policy,
+                    ..Default::default()
+                });
+            }
+            let target = target(&server, info)?;
+            let issuer = match identity {
+                Identity::Wizden(_) => https_base(accounts::ISSUER)?,
+                Identity::Cm { .. } => broker()?,
+            };
+            let (launch, account) = identity.resolve().await?;
+            spawn_game(&mut game_command(path, &address, &issuer, target, launch)?)?;
+            Ok(Ss14Result {
+                account,
+                ..Default::default()
             })
         }
-    };
-    let launch = exchange(&http, &broker, method, create_cm).await?;
-    spawn_game(&mut game_command(path, &address, &broker, target, launch)?)?;
-    Ok(success)
+    }
 }
 
 #[cfg(test)]
@@ -333,6 +441,7 @@ mod tests {
 
     fn info(address: &str) -> ServerInfo {
         ServerInfo {
+            privacy_policy: None,
             auth: ServerAuth {
                 mode: "Required".into(),
                 public_key: Some(STANDARD.encode([42; 32])),
@@ -467,7 +576,11 @@ mod tests {
             Err(CommandError::Ss14LinkRequired)
         ));
         assert!(exchange(&http, &base, oidc(), true).await.is_ok());
-        for expected in ["migrate", "Reconnect", "account"] {
+        assert!(matches!(
+            exchange(&http, &base, oidc(), false).await,
+            Err(CommandError::Ss14MigrationRequired)
+        ));
+        for expected in ["Reconnect", "account"] {
             assert!(matches!(
                 exchange(&http, &base, oidc(), false).await,
                 Err(CommandError::InvalidResponse(reason)) if reason.to_ascii_lowercase().contains(&expected.to_ascii_lowercase())

@@ -29,43 +29,91 @@ A launcher for Space Station 13 servers, using [Tauri](https://v2.tauri.app/) an
 - BYOND Authentication via pager
 - Steam Authentication via Authentication ticket flow/Authentik backend
 
-### CM14 sign-in (CM builds only)
+### Space Station 14 in the CM launcher
 
-Set `CM14_SS14_URL` at build time to the HTTPS status **base** of the target server, for
-example `https://games.example.org/cm14/`. The launcher appends `info`. Without this
-setting, the CM14 row stays hidden and the command is disabled. The generic SS13
-launcher always disables it. The Steam workflow reads the repository variables
-`CM14_SS14_URL`, `CM14_AUTH_URL` and `CM14_ACCOUNT_URL` for the CM variant only.
+Open **SS14** to browse the public Wizden hub, search by name, address or tag,
+star servers or direct-connect with `ss14://` and `ss14s://`. You can browse
+before signing in. Select **Sign in with Wizden** or join a server to sign in
+with your SS14 account and two-factor code. No CM account, CM broker or separate
+SS14 launcher installation is required for public servers. Server rules,
+allowlists, capacity and privacy policies still apply.
 
-Set `CM14_ACCOUNT_URL` to the trusted HTTPS CM account page for the same environment.
-It defaults to `https://db.cm-ss13.com/account`. On first CM sign-in, returning players
-should open account settings and link Space Station 14 with the same CM account they
-use in the launcher. Then select **Check link and join**. This keeps their Wizden
-UUID, CM14 characters and CM14 hours. **Start a separate CM profile** creates a
-distinct history. Later merges require staff review. If a verified link is removed,
-reconnect the original Space Station 14 account to regain access through CM.
+Use **Add account** and the account selector to switch Wizden identities.
+**Remember me** stores the session in the OS keyring. Otherwise it stays in
+memory until logout or launcher exit. The launcher stores only account IDs and
+display preferences in web storage. Signing out removes the local login and
+attempts to revoke that session at Wizden. It never imports the Steam Playtest
+launcher's sessions. The active account is checked before joining and every
+30 minutes while the SS14 tab is open. A name change never selects another UUID.
 
-- **Join CM14** uses the selected CM-SS13 or Steam login. Install the complete
-  matching standalone client beside the launcher at `cm14/Content.Client.exe` on
-  Windows or `cm14/Content.Client` on Linux. Keep the client resources and dependencies
-  with the executable. A content-only archive cannot run on its own. Ship this
-  directory separately in the Steam library until client distribution is integrated.
-- **Open in Wizden** sends only the server address to the Steam-installed SS14 Playtest
-  launcher, falling back to the system's `ss14s://` handler. Wizden manages its own
-  login, engine and content downloads. It works without the CM client or broker.
+#### CM14 accounts and progress
 
-The CM path requires the [CM API broker](https://github.com/cmss13-devs/cm-api-rs/pull/9)
-**with launch tickets and verified account linking**. Set `CM14_AUTH_URL` to its HTTPS base for staging.
-An empty value uses `https://db.cm-ss13.com/api/ss14auth/`. Only use a trusted CM host.
-The launcher exchanges the CM access token at `POST api/launch`. The game receives
-the one-use ticket, broker URL, player ID and server public key in its process environment.
-A new connection after the ticket is spent requires another launch.
+The CM14 row offers CM or linked Steam sign-in, Wizden sign-in and the existing
+**Open in Wizden** shortcut. The shortcut sends just the address to an installed
+launcher. For integrated joins, you can choose the stock SS14 client or a bundled
+CM14 client if installed. Only the configured CM14 server can use CM sign-in or
+the bundled client. Public and direct joins always use the stock client.
 
-For staging, use a server whose `/info` advertises authentication and a public key.
-Set its `connect_address` to the game UDP endpoint when that differs from the HTTPS
-host and port. Keep its existing Wizden build metadata. Test CM login, linked Steam
-login and Wizden login against the same server. Confirm that linked accounts have the
-same player ID, and that an unlinked account cannot claim another player's ID.
+1. Returning players should open **Linked account** and **Open CM account settings**.
+   Link the original Space Station 14 account under **Linked Accounts** using the
+   same CM account as the launcher.
+2. **Check link** reads the broker's verified name and UUID without creating a
+   profile. Compare it with the selected Wizden login. Both sign-ins should use
+   that UUID. Check any mismatch before joining.
+3. **Start a separate CM profile** is offered only after the broker reports no
+   verified link. This creates separate progress. If you later link an existing
+   CM profile, retry a CM join and contact staff. The broker places the CM login
+   on hold and records a 15-minute proof for [staff migration review](https://github.com/cmss13-devs/ColonialMarines14/pull/2898).
+   Staff can ask you to retry to renew it. The launcher never merges or overwrites
+   characters, playtime or moderation records. If a link was removed, reconnect
+   the original account before using CM again.
+
+#### Configuration and packaging
+
+The generic SS13 build disables SS14. CM builds always expose the SS14 browser.
+Set these build variables only for the trusted CM14 environment.
+
+| Variable | Purpose |
+| --- | --- |
+| `CM14_SS14_URL` | HTTPS status base such as `https://games.example.org/cm14/`. Omit to hide just the CM14 row. |
+| `CM14_AUTH_URL` | HTTPS [broker](https://github.com/cmss13-devs/cm-api-rs/pull/9) base. Defaults to `https://db.cm-ss13.com/api/ss14auth/`. |
+| `CM14_ACCOUNT_URL` | CM account settings. Defaults to `https://db.cm-ss13.com/account`. |
+
+The CM14 server must publish its Wizden-compatible build information and auth
+public key in `/info`. Set `connect_address` when UDP uses another host or port.
+Use the [proxy](https://github.com/cmss13-devs/MultiAuthProxy/pull/2) and broker
+for dual login. Verify that CM OIDC and Steam credentials target the same API.
+CM login exchanges a credential for a one-use ticket after stock downloads finish.
+The selected game receives its own auth settings via the process environment.
+
+The CM workflow builds the upstream [SS14 launcher and loader](https://github.com/space-wizards/SS14.Launcher/tree/42274cdc7869d6f0f7c87f8c381ec3de776ead2f)
+with a headless entry point, a separate `cm14-launcher` data directory and the
+upstream verification key. It uses the upstream engine checks, content cache,
+server manifests and automatic client zipping. The helper receives the selected
+session through a private pipe after policy consent and downloads. Keep the entire
+`ss14/` folder including `signing_key` and `SS14-LICENSE.txt`. When updating the
+pinned revision, review the transient account substitution, upstream dependency
+versions, signing behavior and consent handshake.
+
+For local debugging install Git, Python 3.11+ and the .NET 10 SDK. From the
+repository root on Windows run the following commands. On Linux substitute
+`linux-x64` and omit `.exe`.
+
+```sh
+python scripts/ss14/build.py win-x64 src-tauri/target/debug/ss14
+python scripts/ss14/smoke.py src-tauri/target/debug/ss14/SS14.Launcher.exe
+python scripts/ss14/test_package.py
+```
+
+The Steam workflow optionally includes a standalone CM14 client. Set
+`CM14_CLIENT_WINDOWS_URL` and `CM14_CLIENT_WINDOWS_SHA256` or their
+`CM14_CLIENT_LINUX_URL` and `CM14_CLIENT_LINUX_SHA256` counterparts. Use a
+trusted HTTPS ZIP with `Content.Client.exe` or `Content.Client` at its root,
+plus runtime, resources and dependencies. The workflow verifies the pinned SHA-256
+and installs into `cm14/`. Update both variables and publish a new depot when this
+client changes. Omit both variables to ship only the stock path. A server content
+ZIP is insufficient. Before release, verify real CM, Steam and Wizden sign-ins
+on the same server and compare UUID, characters and playtime.
 
 ### Rich Presence
 

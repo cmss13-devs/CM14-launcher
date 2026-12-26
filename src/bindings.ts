@@ -33,9 +33,68 @@ async connectToServer(serverId: string, source: string | null) : Promise<Result<
     else return { status: "error", error: e  as any };
 }
 },
-async launchSs14(wizden: boolean, createCm: boolean) : Promise<Result<ConnectionResult, CommandError>> {
+async launchSs14(route: Ss14Route, accepted: Ss14Policy | null) : Promise<Result<Ss14Result, CommandError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("launch_ss14", { wizden, createCm }) };
+    return { status: "ok", data: await TAURI_INVOKE("launch_ss14", { route, accepted }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async cancelSs14() : Promise<void> {
+    await TAURI_INVOKE("cancel_ss14");
+},
+async ss14Options() : Promise<Result<Ss14Options, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ss14_options") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async ss14Servers() : Promise<Result<Ss14ServerEntry[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ss14_servers") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async ss14LinkStatus() : Promise<Result<Ss14Link, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ss14_link_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async wizdenAccounts(ids: string[]) : Promise<Result<WizdenAccount[], CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("wizden_accounts", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async wizdenLogin(username: string, password: string, code: string | null, remember: boolean) : Promise<Result<WizdenAccount, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("wizden_login", { username, password, code, remember }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async wizdenLogout(id: string) : Promise<Result<boolean, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("wizden_logout", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async wizdenRefresh(id: string) : Promise<Result<WizdenAccount, CommandError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("wizden_refresh", { id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -569,7 +628,7 @@ export type AuthState = { logged_in: boolean; user: UserInfo | null; loading: bo
 export type ByondLoginResult = { username: string | null }
 export type ByondSessionCheck = { logged_in: boolean; username: string | null; web_id: string | null }
 export type ByondVersionInfo = { version: string; installed: boolean; path: string | null; last_used: string | null }
-export type CommandError = { type: "network"; data: string } | { type: "ss14_link_required" } | { type: "not_authenticated" } | { type: "token_expired" } | { type: "requires_2fa" } | { type: "requires_tos"; data: { suggested_username: string | null } } | { type: "invalid_credentials" } | { type: "account_locked" } | { type: "update_required" } | { type: "requires_linking"; data: { url: string } } | { type: "not_found"; data: string } | { type: "io"; data: string } | { type: "not_configured"; data: { feature: string } } | { type: "unsupported_platform"; data: { feature: string; platform: string } } | { type: "busy"; data: { operation: string } } | { type: "cancelled"; data: { operation: string } } | { type: "timeout"; data: { operation: string } } | { type: "internal"; data: string } | { type: "webview"; data: string } | { type: "invalid_response"; data: string } | { type: "invalid_input"; data: string }
+export type CommandError = { type: "network"; data: string } | { type: "ss14_link_required" } | { type: "ss14_migration_required" } | { type: "not_authenticated" } | { type: "token_expired" } | { type: "requires_2fa" } | { type: "requires_tos"; data: { suggested_username: string | null } } | { type: "invalid_credentials" } | { type: "account_locked" } | { type: "update_required" } | { type: "requires_linking"; data: { url: string } } | { type: "not_found"; data: string } | { type: "io"; data: string } | { type: "not_configured"; data: { feature: string } } | { type: "unsupported_platform"; data: { feature: string; platform: string } } | { type: "busy"; data: { operation: string } } | { type: "cancelled"; data: { operation: string } } | { type: "timeout"; data: { operation: string } } | { type: "internal"; data: string } | { type: "webview"; data: string } | { type: "invalid_response"; data: string } | { type: "invalid_input"; data: string }
 export type ConnectionResult = { success: boolean; message: string; auth_error: AuthError | null }
 export type DirectConnectInfo = { hostname: string; port: number; server_id: string | null; trust: DirectConnectTrust; verified_domain?: string | null; server_name?: string | null; server_description?: string | null; server_region?: string | null; players?: number | null; player_cap?: number | null; map_name?: string | null; status?: string | null; tags?: string[] }
 export type DirectConnectTrust = "HubVerified" | "HubKnown" | "DomainAttested" | "SelfReported" | "ByondOnly" | "Unreachable"
@@ -601,6 +660,12 @@ relayed: string[] }
 export type SinglePlayerStatus = { installed: boolean; version: string | null; release_tag: string | null; path: string | null }
 export type SingleplayerConfig = { github_repo: string | null; build_asset_name: string | null; dmb_name: string | null }
 export type SocialLink = { name: string; url: string; icon: string }
+export type Ss14Link = { userId: string; userName: string; registered: boolean }
+export type Ss14Options = { cm_address: string | null; cm_client: boolean; stock_client: boolean }
+export type Ss14Policy = { link: string; identifier: string; version: string }
+export type Ss14Result = { policy: Ss14Policy | null; auth_error: AuthError | null; account: WizdenAccount | null }
+export type Ss14Route = { kind: "external" } | { kind: "server"; address: string; id: string } | { kind: "cm14"; id: string | null; create: boolean; bundled: boolean }
+export type Ss14ServerEntry = { address: string; name: string; players: number; capacity: number | null; tags: string[] }
 export type SteamAuthResult = { success: boolean; user_exists: boolean; access_token: string | null; requires_linking: boolean; linking_url: string | null; error: string | null; requires_tos: boolean; suggested_username: string | null }
 export type SteamLaunchOptions = { raw: string; connect_target: string | null }
 export type SteamUserInfo = { steam_id: string; display_name: string }
@@ -609,6 +674,7 @@ export type Theme = "tgui" | "crt"
 export type UserInfo = { sub: string; name: string | null; preferred_username: string | null; email: string | null; email_verified: boolean | null }
 export type Whitelisted = { description: string | null; link: ServerLink | null }
 export type WineStatus = { installed: boolean; version: string | null; meets_minimum_version: boolean; winetricks_installed: boolean; prefix_initialized: boolean; error: string | null }
+export type WizdenAccount = { id: string; name: string; remembered: boolean }
 
 /** tauri-specta globals **/
 

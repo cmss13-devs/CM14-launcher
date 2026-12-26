@@ -37,7 +37,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", features = ["blocking", "json"] }
 zip = "2"
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "sync", "macros", "time"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "net", "sync", "macros", "time", "process", "io-util"] }
 oauth2 = "5"
 tiny_http = "0.12"
 rand = "0.8"
@@ -49,7 +49,7 @@ open = "5"
 url = "2"
 chrono = { version = "0.4", features = ["serde"] }
 thiserror = "2"
-uuid = { version = "1", features = ["v4", "v5"] }
+uuid = { version = "1", features = ["v4", "v5", "serde"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
 tracing-appender = "0.2"

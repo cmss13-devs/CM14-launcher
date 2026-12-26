@@ -57,7 +57,7 @@ jobs:
           - platform: ubuntu-24.04
             args: ""
           - platform: windows-latest
-            args: ""
+            args: "--config src-tauri/tauri.ss14.conf.json"
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -131,6 +131,11 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm install
+
+      - name: Test CM14 client packaging
+        run: python scripts/ss14/test_package.py
+
+      - uses: ./.github/actions/ss14
 
       - name: Build Tauri app
         run: npm run tauri -- build --features cm_ss13 --config src-tauri/tauri.cm.conf.json ${{ matrix.args }}

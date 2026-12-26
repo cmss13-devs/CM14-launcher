@@ -12,6 +12,10 @@ pub enum CommandError {
     #[serde(rename = "ss14_link_required")]
     Ss14LinkRequired,
 
+    #[error("CM14 account migration required")]
+    #[serde(rename = "ss14_migration_required")]
+    Ss14MigrationRequired,
+
     #[error("authentication required")]
     NotAuthenticated,
 
