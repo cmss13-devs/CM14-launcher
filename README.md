@@ -54,7 +54,7 @@ reconnect the original Space Station 14 account to regain access through CM.
   launcher, falling back to the system's `ss14s://` handler. Wizden manages its own
   login, engine and content downloads. It works without the CM client or broker.
 
-The CM path requires the [CM API broker](https://github.com/cmss13-devs/cm-api-rs/pull/8)
+The CM path requires the [CM API broker](https://github.com/cmss13-devs/cm-api-rs/pull/9)
 **with launch tickets and verified account linking**. Set `CM14_AUTH_URL` to its HTTPS base for staging.
 An empty value uses `https://db.cm-ss13.com/api/ss14auth/`. Only use a trusted CM host.
 The launcher exchanges the CM access token at `POST api/launch`. The game receives
