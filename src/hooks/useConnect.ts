@@ -97,5 +97,9 @@ export const useConnect = () => {
     [handlers, showError],
   );
 
-  return { connect, connectToAddress };
+  return {
+    connect,
+    connectToAddress,
+    handleSs14Auth: (error: AuthError) => dispatchAuthError(error, handlers),
+  };
 };

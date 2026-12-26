@@ -57,7 +57,7 @@ jobs:
           - platform: ubuntu-24.04
             args: ""
           - platform: windows-latest
-            args: ""
+            args: "--config src-tauri/tauri.ss14.conf.json"
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -129,8 +129,32 @@ jobs:
           chmod +x "/tmp/lib/SS13 Launcher/winetricks" "/tmp/lib/SS13 Launcher/cabextract"
           cp -r src-tauri/webview2-runtime "/tmp/lib/SS13 Launcher/webview2-runtime"
 
+      # Tauri CLI 2.10 downloads both plugins from mutable raw GitHub URLs.
+      # Populate its cache from pinned upstream Git objects before bundling.
+      - name: Pin Linux AppImage plugins
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/tauri"
+          cache_plugin() {
+            local repo="linuxdeploy-plugin-$1" revision="$2" checksum="$3"
+            local src="$RUNNER_TEMP/$repo" dest="$HOME/.cache/tauri/$repo.sh"
+            git init --quiet "$src"
+            git -C "$src" fetch --quiet --depth 1 "https://github.com/tauri-apps/$repo.git" "$revision"
+            git -C "$src" show "$revision:$repo.sh" > "$dest"
+            echo "$checksum  $dest" | sha256sum --check
+            chmod +x "$dest"
+          }
+          cache_plugin gtk dda522bce37387f1b853d9095713bfaa924c8423 7804c9eef13e59bf2783aad9882ef9db8f3f3f9e8d631874b1d348d550a3693f
+          cache_plugin gstreamer 2a2e67491c32995a3f279ad0ecbe77abd512b42a c107b49d84edbffc6ab226ed1007e0626a4f7aa2c3a36b7782bef62351d49e94
+
       - name: Install frontend dependencies
         run: npm install
+
+      - name: Test CM14 client packaging
+        run: python scripts/ss14/test_package.py
+
+      - uses: ./.github/actions/ss14
 
       - name: Build Tauri app
         run: npm run tauri -- build --features cm_ss13 --config src-tauri/tauri.cm.conf.json ${{ matrix.args }}

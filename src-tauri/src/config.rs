@@ -31,6 +31,7 @@ pub struct LauncherConfig {
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct LauncherFeatures {
+    pub ss14: bool,
     pub relay_selector: bool,
     pub singleplayer: bool,
     pub server_search: bool,
@@ -99,6 +100,7 @@ pub fn get_config() -> LauncherConfig {
         default_byond_version: None,
         server_api: ServerApiType::CmApi,
         features: LauncherFeatures {
+            ss14: crate::ss14::enabled(),
             relay_selector: true,
             singleplayer: true,
             server_search: false,
@@ -119,7 +121,11 @@ pub fn get_config() -> LauncherConfig {
             steam_auth: Some("https://db.cm-ss13.com/api/Steam/Authenticate"),
             byond_hash_api: Some("https://db.cm-ss13.com/api/ByondHash"),
             register_url: None,
-            account_url: None,
+            account_url: Some(
+                option_env!("CM14_ACCOUNT_URL")
+                    .filter(|url| url.starts_with("https://"))
+                    .unwrap_or("https://db.cm-ss13.com/account"),
+            ),
             help_url: "https://github.com/spacestation13/launcher/issues",
         },
         strings: LauncherStrings {
@@ -176,6 +182,7 @@ pub fn get_config() -> LauncherConfig {
         default_byond_version: Some("516.1687"),
         server_api: ServerApiType::HubApi,
         features: LauncherFeatures {
+            ss14: false,
             relay_selector: false,
             singleplayer: false,
             server_search: true,

@@ -19,7 +19,7 @@ import { formatRegion } from "../utils";
 
 type FilterState = ReturnType<typeof useServerFilters>;
 
-export type ViewMode = "home" | "browse" | "singleplayer" | "news";
+export type ViewMode = "home" | "browse" | "singleplayer" | "news" | "ss14";
 
 interface ServerFilterPanelProps {
   features: LauncherFeatures;
@@ -101,6 +101,15 @@ export const ServerFilterPanel = ({
           >
             {t("nav.browse")}
           </button>
+          {features.ss14 && (
+            <button
+              type="button"
+              className={viewMode === "ss14" ? "view-tab active" : "view-tab"}
+              onClick={() => onViewModeChange("ss14")}
+            >
+              SS14
+            </button>
+          )}
           {features.singleplayer && (
             <button
               type="button"

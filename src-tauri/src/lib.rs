@@ -20,6 +20,7 @@ mod servers;
 mod session_bridge;
 mod settings;
 mod singleplayer;
+mod ss14;
 #[cfg(feature = "steam")]
 mod steam;
 #[cfg(target_os = "linux")]
@@ -60,6 +61,11 @@ use settings::{
 use singleplayer::{
     delete_singleplayer, get_latest_singleplayer_release, get_singleplayer_status,
     install_singleplayer, launch_singleplayer,
+};
+use ss14::{
+    accounts::{wizden_accounts, wizden_login, wizden_logout, wizden_refresh},
+    browser::{cancel_ss14, ss14_options, ss14_servers},
+    launch_ss14, ss14_link_status,
 };
 
 #[cfg(target_os = "linux")]
@@ -261,6 +267,15 @@ pub fn build_specta() -> tauri_specta::Builder<tauri::Wry> {
         check_byond_version,
         install_byond_version,
         connect_to_server,
+        launch_ss14,
+        cancel_ss14,
+        ss14_options,
+        ss14_servers,
+        ss14_link_status,
+        wizden_accounts,
+        wizden_login,
+        wizden_logout,
+        wizden_refresh,
         connect_to_url,
         connect_to_address,
         resolve_direct_connect,

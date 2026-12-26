@@ -128,6 +128,9 @@ jobs:
           sudo cp steamworks_sdk/redistributable_bin/linux64/libsteam_api.so /usr/lib/
           sudo ldconfig
 
+      - uses: ./.github/actions/ss14
+        if: matrix.variant == 'cm'
+
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v1
         env:
@@ -135,12 +138,30 @@ jobs:
           LD_LIBRARY_PATH: ${{ runner.os == 'Linux' && format('/usr/lib:{0}/src-tauri/resources', github.workspace) || '' }}
           STEAM_APP_ID: ${{ matrix.steam-app-id }}
           STEAM_APP_NAME: ${{ matrix.steam-app-name }}
+          CM14_SS14_URL: ${{ matrix.variant == 'cm' && vars.CM14_SS14_URL || '' }}
+          CM14_AUTH_URL: ${{ matrix.variant == 'cm' && vars.CM14_AUTH_URL || '' }}
+          CM14_ACCOUNT_URL: ${{ matrix.variant == 'cm' && vars.CM14_ACCOUNT_URL || '' }}
           TAURI_BUNDLER_NEW_APPIMAGE_FORMAT: "true"
           ADD_DIR: "/tmp/lib/${{ matrix.sidecar-app-name }}"
           SS13HWID_SIGNING_KEY_PATH: ${{ env.SS13HWID_SIGNING_KEY_PATH }}
         with:
           args: --features ${{ matrix.features }} ${{ matrix.tauri-configs }} ${{ matrix.platform == 'ubuntu-24.04' && '--config src-tauri/tauri.linux.conf.json' || '' }}
           tauriScript: ${{ matrix.platform == 'ubuntu-24.04' && 'cargo tauri' || 'npx tauri' }}
+
+      - name: Package optional CM14 client
+        if: matrix.variant == 'cm'
+        env:
+          CM14_CLIENT_WINDOWS_URL: ${{ vars.CM14_CLIENT_WINDOWS_URL }}
+          CM14_CLIENT_WINDOWS_SHA256: ${{ vars.CM14_CLIENT_WINDOWS_SHA256 }}
+          CM14_CLIENT_LINUX_URL: ${{ vars.CM14_CLIENT_LINUX_URL }}
+          CM14_CLIENT_LINUX_SHA256: ${{ vars.CM14_CLIENT_LINUX_SHA256 }}
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python scripts/ss14/package_client.py windows
+          else
+            python3 scripts/ss14/package_client.py linux
+          fi
 
       - name: Prepare Windows artifacts
         if: runner.os == 'Windows'
@@ -149,6 +170,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path steam-build/windows
           Copy-Item "src-tauri/target/release/SS13_Launcher.exe" -Destination "steam-build/windows/${{ matrix.exe-rename }}"
           Copy-Item "src-tauri/resources/steam_api64.dll" -Destination "steam-build/windows/"
+
+          if ("${{ matrix.variant }}" -eq "cm") {
+            Copy-Item "src-tauri/ss14" -Destination "steam-build/windows/ss14" -Recurse
+          }
 
           New-Item -ItemType Directory -Force -Path steam-build/windows-webview2
           Copy-Item "src-tauri/webview2-runtime/*" -Destination "steam-build/windows-webview2/" -Recurse
@@ -204,6 +229,9 @@ jobs:
           cp scripts/steam-launch.sh steam-build/linux/launch.sh
           chmod +x steam-build/linux/launch.sh
 
+          if [[ "${{ matrix.variant }}" == "cm" ]]; then
+            cp -a src-tauri/ss14 steam-build/linux/
+          fi
           tar -C steam-build/linux -cf steam-build/linux.tar .
 
       - name: Upload Linux build
